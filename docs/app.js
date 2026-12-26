@@ -13,25 +13,12 @@ const count=p=>Math.max(0,Math.min(p.stock,parseInt(cart[p.id])||0));
 function nav(){
  $('#nav').innerHTML='<a class="brand" href="#catalog">Pop<i>Shop</i></a><a href="#catalog">Каталог</a><a href="#cart">Корзина <span class="badge text-bg-warning">'+all.reduce((a,p)=>a+count(p),0)+'</span></a>'+(user?'<a href="#orders">Мои заказы</a><button data-logout>Выйти</button>':'<a href="#login">Вход</a>');
 }
-function art(p){
- if(p.image)return '<div class="art"><img src="'+p.image+'" alt="'+p.name+'"></div>';
- const [bg,ink,sun]=({1:['#b8e3f5','#243460','#ff673d'],2:['#d4efd2','#114844','#ffba41'],3:['#ecdfff','#341954','#fc6a94'],4:['#ffdfaf','#202936','#f8492c'],5:['#b5caf1','#172849','#96eeec'],7:['#2a2356','#181531','#ff9e59'],8:['#6551aa','#161937','#ff8090'],9:['#f5dab0','#262531','#dc4531'],10:['#a4ced1','#13273b','#f96236']})[p.id];
- let scene='<circle cx="210" cy="94" r="67" fill="'+sun+'"/>';
- if(p.category_id===4||p.category_id===3){
- scene+='<path d="M0 166L54 113 76 129 154 47 208 126 237 110 275 143 320 92 400 166V222H0" fill="'+ink+'"/><path d="M124 79L154 47 181 86 158 71 151 82 145 71Z" fill="white"/>';
- if(p.id===8||p.id===10)scene+=Array.from({length:22},(_,i)=>'<path fill="'+ink+'" d="M'+i*19+' 220v-'+(70+(i*79)%109)+'h16V220Z"/><rect x="'+(i*19+3)+'" y="'+(160-(i*79)%109)+'" width="4" height="9" fill="'+sun+'"/>').join('');
- if(p.id===7)scene+='<ellipse cx="210" cy="94" rx="120" ry="15" transform="rotate(-18 210 94)" fill="none" stroke="#fff" stroke-width="5"/>';
- scene+='<text x="200" y="194" font-size="17" font-weight="800" text-anchor="middle" fill="white" letter-spacing="3">'+({7:'ОДИССЕЯ',8:'КИБЕРПАНК',9:'ПУТЬ ВОИНА',10:'ТЁМНЫЙ РАССВЕТ'})[p.id]+'</text>';
- }else if(p.category_id===2){
- scene+='<path fill="'+ink+'" d="M165 37L126 52 96 107 136 127 148 105V196H252V105L264 127 304 107 274 52 235 37Q200 74 165 37Z"/><path fill="'+sun+'" d="M188 88h24v10h10v22h-10v10h-24v-10h-10V98h10Z"/><path stroke="'+ink+'" stroke-width="6" d="M193 103v9m14-9v9"/>';
- if(p.id===5)scene+='<path fill="'+ink+'" d="M154 55Q164 -18 220 15L247 56Z"/><path fill="none" stroke="white" stroke-width="2" d="M172 44L199 61 227 44M186 145H216L233 168H167Z"/>';
- }else{
- scene+='<g fill="'+ink+'"><ellipse cx="200" cy="196" rx="84" ry="7" opacity=".2"/><path d="M170 127H230L252 167 237 172 224 155 232 194H207L200 169 193 194H168L176 155 163 172 148 167Z"/><rect x="141" y="35" rx="42" width="118" height="104"/>'+(p.id===1?'':'<path d="M152 87L115 17 179 56H221L285 17 248 87Z"/>')+'</g><rect x="156" y="70" rx="18" width="88" height="42" fill="'+bg+'"/><path stroke="'+ink+'" stroke-width="8" d="M181 83v14m38-14v14"/><circle fill="'+sun+'" cx="200" cy="150" r="8"/>';
- }
- return '<div class="art"><svg role="img" aria-label="Иллюстрация товара" viewBox="0 0 400 216" preserveAspectRatio="xMidYMid slice"><rect width="400" height="216" fill="'+bg+'"/>'+scene+'</svg></div>'
+function productPhoto(p){
+ if(!p.image) return '<div class="art bg-secondary-subtle text-muted">Нет фото</div>';
+ return '<div class="art"><img src="'+p.image+'" alt="'+p.name+'"></div>';
 }
 function buy(p){return '<div class="mt-auto price">'+money(p.price)+'</div><div class="stock mb-3">В наличии '+p.stock+' шт.</div><button class="btn btn-dark w-100" data-add="'+p.id+'">В корзину</button>'}
-function cards(list){return '<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">'+list.map(p=>'<div class="col"><article class="card h-100 shadow-sm"><a href="#product/'+p.slug+'">'+art(p)+'</a><div class="card-body"><div class="tag">'+cat(p)+'</div><h2><a href="#product/'+p.slug+'">'+p.name+'</a></h2><p>'+p.description+'</p>'+buy(p)+'</div></article></div>').join('')+'</div>'}
+function cards(list){return '<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">'+list.map(p=>'<div class="col"><article class="card h-100 shadow-sm"><a href="#product/'+p.slug+'">'+productPhoto(p)+'</a><div class="card-body"><div class="tag">'+cat(p)+'</div><h2><a href="#product/'+p.slug+'">'+p.name+'</a></h2><p>'+p.description+'</p>'+buy(p)+'</div></article></div>').join('')+'</div>'}
 function catalog(q){
  back=location.hash||'#catalog';
  const search=(q.get('search')||'').trim().toLowerCase(), category=q.get('category'), sort=q.get('sort');
@@ -60,7 +47,7 @@ function render(){
  if(route==='checkout'&&!user){ location.replace('#login?next=checkout');return }
  if(route.startsWith('product/')&&(p=all.find(p=>p.slug===route.slice(8)))){
  const related=all.filter(x=>x.category_id===p.category_id&&x!==p).slice(0,3);
- root.innerHTML='<a class="btn btn-outline-secondary mb-4" id="back">← Назад в каталог</a><section class="row g-4 detail align-items-center mb-5"><div class="col-md-5">'+art(p)+'</div><div class="col-md-7"><p>'+cat(p)+'</p><h1>'+p.name+'</h1><p>'+p.description+'</p>'+buy(p)+'</div></section>'+(related.length?'<h2 class="mb-3">Другие товары категории</h2>'+cards(related):'');
+ root.innerHTML='<a class="btn btn-outline-secondary mb-4" id="back">← Назад в каталог</a><section class="row g-4 detail align-items-center mb-5"><div class="col-md-5">'+productPhoto(p)+'</div><div class="col-md-7"><p>'+cat(p)+'</p><h1>'+p.name+'</h1><p>'+p.description+'</p>'+buy(p)+'</div></section>'+(related.length?'<h2 class="mb-3">Другие товары категории</h2>'+cards(related):'');
  $('#back').href=back;
  }else if(route==='cart'||route==='checkout'){
  const checkout=route==='checkout';
